@@ -13,7 +13,7 @@ from .config import CORS_ORIGINS, IS_PRODUCTION
 from .core.csrf import CSRFMiddleware
 from .core.rate_limit import limiter
 from .core.security_headers import SecurityHeadersMiddleware
-from .routers import setup, admin, organizers, organizer, investigator
+from .routers import setup, admin, organizers, organizer, investigator, system_alerts
 
 logging.basicConfig(level=logging.INFO)
 
@@ -42,6 +42,8 @@ app.include_router(admin.router)
 app.include_router(organizers.router)
 app.include_router(organizer.router)
 app.include_router(investigator.router)
+app.include_router(system_alerts.public_router)
+app.include_router(system_alerts.admin_router)
 
 
 def _mount_frontend(app: FastAPI) -> None:

@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, JSON, SmallInteger, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, JSON, SmallInteger, String, Text, UniqueConstraint, false, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -270,6 +270,33 @@ class AuditLog(Base):
     client_ip: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     unblind_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class SystemAlert(Base):
+    """Admin-created notice shown to CTCs and/or site investigators until it expires."""
+
+    __tablename__ = "system_alerts"
+    __table_args__ = (
+        CheckConstraint("alert_type IN (1, 2, 3)", name="ck_system_alerts_alert_type"),
+        CheckConstraint("target IN (1, 2, 3)", name="ck_system_alerts_target"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    alert_type: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    target: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    send_email: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Set when the email run finishes, unless every send failed. Not proof of delivery.
+    email_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

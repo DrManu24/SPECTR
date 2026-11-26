@@ -1,9 +1,15 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from pydantic import BaseModel, field_validator
+from pydantic import AwareDatetime, BaseModel, field_validator
 
 from .core.blinding_type import BlindingType, validate_blinding_type
+from .core.system_alert_types import (
+    ALERT_MESSAGE_MAX_LENGTH,
+    ALERT_TITLE_MAX_LENGTH,
+    AlertTarget,
+    AlertType,
+)
 from .core.validators import normalize_email, normalize_study_identifier
 from .core.investigators import normalize_investigator_username
 
@@ -548,6 +554,62 @@ class PaginatedAuditLogs(BaseModel):
     per_page: int
     total_pages: int
     items: list[AuditLogOut]
+
+
+class SystemAlertCreate(BaseModel):
+    title: str
+    message: str
+    alert_type: AlertType
+    target: AlertTarget
+    send_email: bool = False
+    expires_at: AwareDatetime
+
+    @field_validator("title")
+    @classmethod
+    def title_single_line(cls, v: str) -> str:
+        # The title becomes the email subject, which cannot contain line breaks.
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Title cannot be empty")
+        if len(v) > ALERT_TITLE_MAX_LENGTH:
+            raise ValueError(f"Title must be at most {ALERT_TITLE_MAX_LENGTH} characters")
+        return v
+
+    @field_validator("message")
+    @classmethod
+    def message_bounds(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Message cannot be empty")
+        if len(v) > ALERT_MESSAGE_MAX_LENGTH:
+            raise ValueError(f"Message must be at most {ALERT_MESSAGE_MAX_LENGTH} characters")
+        return v
+
+    @field_validator("expires_at")
+    @classmethod
+    def expiry_in_future(cls, v: datetime) -> datetime:
+        if v <= datetime.now(timezone.utc):
+            raise ValueError("Expiry must be in the future")
+        return v
+
+
+class ActiveSystemAlertOut(BaseModel):
+    """Public shape: shown before sign-in, so keep it to what the banner needs."""
+
+    id: int
+    title: str
+    message: str
+    alert_type: int
+    target: int
+
+    model_config = {"from_attributes": True}
+
+
+class SystemAlertOut(ActiveSystemAlertOut):
+    send_email: bool
+    expires_at: datetime
+    email_sent_at: Optional[datetime] = None
+    created_at: datetime
 
 
 class GenerateRandomizationRequest(BaseModel):
