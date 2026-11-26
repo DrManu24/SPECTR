@@ -62,6 +62,18 @@ COOKIE_NAME = "investigator_access_token"
 GENERIC_INVESTIGATOR_RESET_MESSAGE = (
     "If an account exists for that username, a new password has been sent to the email on file."
 )
+PARTICIPANT_ID_UNAVAILABLE_MESSAGE = (
+    "This participant ID can't be used. Check the ID or contact the study coordinator."
+)
+
+
+def _require_record_at_site(record: RandomizationRecord, site_id: int) -> None:
+    """
+    Participant IDs are unique across a study, so looking one up can match another
+    site's record. Nothing from that record may reach this site's investigator.
+    """
+    if record.site_id != site_id:
+        raise HTTPException(status_code=409, detail=PARTICIPANT_ID_UNAVAILABLE_MESSAGE)
 
 
 def _investigator_record_out(
@@ -415,6 +427,7 @@ def assign_kit(
             .first()
         )
         if existing:
+            _require_record_at_site(existing, current_investigator.site_id)
             record = existing
             assignment_outcome = "already_assigned"
             # Load assigner in a separate query — joinedload + FOR UPDATE is unsupported on PostgreSQL.
@@ -507,6 +520,7 @@ def assign_kit(
                     "in this study."
                 ),
             ) from None
+        _require_record_at_site(raced, current_investigator.site_id)
 
         cached, leader_row = resolve_idempotency(
             db,
