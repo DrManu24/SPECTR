@@ -103,7 +103,8 @@ Site Investigator (investigator)
 │   │   │   ├── system_alert_types.py  # Notification type/audience enums
 │   │   │   ├── system_alert_email.py  # Notification recipients + background email
 │   │   │   ├── validators.py        # Email normalization
-│   │   │   └── security_headers.py
+│   │   │   ├── security_headers.py
+│   │   │   └── spa.py               # Serves the React build; page vs API requests
 │   │   └── routers/
 │   │       ├── setup.py             # Health check + first-run admin setup
 │   │       ├── admin.py             # Admin login/logout/session
@@ -514,6 +515,13 @@ docker run -p 8000:8000 \
 `docker-entrypoint.sh` runs `alembic upgrade head` (with retries) then starts Uvicorn. Set `FRONTEND_DIST` automatically in the image. For same-origin deploys, build with empty `VITE_API_URL`.
 
 Railway: see `railway.toml` — health check at `/health`.
+
+### Page URLs that are also API URLs
+
+In this single-container setup, some frontend routes share a path with a `GET` API route (for example `/admin/audit-logs`). `core/spa.py` tells them apart: when a browser opens or refreshes a page (`Sec-Fetch-Dest: document`, or `Accept: text/html` if that header is absent) it gets the React app; every other request reaches the API.
+
+- A new API `GET` route that people should open directly in a browser (a server-generated download link, say) must be a real static file or be added to `BROWSER_API_PATHS`, or they will get the app instead.
+- Keep `Cache-Control: no-store` on pages and `Vary: Accept` on responses. Without them, a browser can show cached JSON when someone presses Back.
 
 ---
 
