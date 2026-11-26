@@ -23,6 +23,7 @@ function Header({ children }) {
   const showAdminNav =
     location.pathname === '/admin/home' ||
     location.pathname === '/admin/audit-logs' ||
+    location.pathname === '/admin/notifications' ||
     /^\/admin\/organizers\/\d+$/.test(location.pathname)
 
   return (
