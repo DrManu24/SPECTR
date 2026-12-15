@@ -594,18 +594,20 @@ class SystemAlertCreate(BaseModel):
 
 
 class ActiveSystemAlertOut(BaseModel):
-    """Public shape: shown before sign-in, so keep it to what the banner needs."""
+    """What a signed-in CTC or site investigator gets: only what the banner needs."""
 
     id: int
     title: str
     message: str
     alert_type: int
-    target: int
 
     model_config = {"from_attributes": True}
 
 
 class SystemAlertOut(ActiveSystemAlertOut):
+    """Admin view: also the audience and email status."""
+
+    target: int
     send_email: bool
     expires_at: datetime
     email_sent_at: Optional[datetime] = None

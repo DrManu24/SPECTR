@@ -4,7 +4,7 @@ import { apiFetch } from '../api'
 import {
   ALERT_TYPE,
   ALERT_TYPE_META,
-  alertShowsOnPath,
+  isAdminPath,
   readSeenAlertIds,
   saveSeenAlertId,
 } from '../utils/systemAlerts'
@@ -13,14 +13,18 @@ const CHECK_INTERVAL_MS = 5 * 60 * 1000
 
 /**
  * Mounted once, outside <Routes>. Checks for alerts on first load, on every
- * route change, and periodically for users who stay on one screen.
+ * route change (which also covers signing in and out), and periodically for
+ * users who stay on one screen. The server answers with an empty list unless a
+ * CTC or site investigator is signed in, and then only with their own audience.
  */
 function SystemAlerts() {
   const { pathname } = useLocation()
+  const onAdminPage = isAdminPath(pathname)
   const [alerts, setAlerts] = useState([])
   const [seenIds, setSeenIds] = useState(readSeenAlertIds)
 
   useEffect(() => {
+    if (onAdminPage) return undefined
     let cancelled = false
 
     function check() {
@@ -42,16 +46,14 @@ function SystemAlerts() {
       cancelled = true
       clearInterval(timer)
     }
-  }, [pathname])
+  }, [pathname, onAdminPage])
 
   function handleDismiss(id) {
     saveSeenAlertId(id)
     setSeenIds((current) => [...current, id])
   }
 
-  const visibleAlerts = alerts.filter(
-    (alert) => !seenIds.includes(alert.id) && alertShowsOnPath(alert.target, pathname)
-  )
+  const visibleAlerts = onAdminPage ? [] : alerts.filter((alert) => !seenIds.includes(alert.id))
 
   if (visibleAlerts.length === 0) return null
 

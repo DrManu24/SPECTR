@@ -17,17 +17,13 @@ export const ALERT_TARGET_LABELS = {
 }
 
 /**
- * Nobody is identified on sign-in screens, so the audience comes from the URL.
- * Admin screens are not an audience; showing alerts there would also let the
- * admin dismiss them for this browser by accident.
+ * The server only returns alerts for the signed-in CTC or site investigator, so
+ * nothing is shown (or fetched) before sign-in. Admin screens are not an
+ * audience; showing alerts there would also let the admin dismiss them for this
+ * browser by accident.
  */
-export function alertShowsOnPath(target, pathname) {
-  const section = pathname.split('/')[1]
-  if (section === 'admin') return false
-  if (target === ALERT_TARGET.BOTH) return true
-  if (section === 'organizer') return target === ALERT_TARGET.CTC
-  if (section === 'investigator') return target === ALERT_TARGET.SI
-  return false
+export function isAdminPath(pathname) {
+  return pathname.split('/')[1] === 'admin'
 }
 
 const SEEN_STORAGE_KEY = 'seen_system_alert_ids'

@@ -331,7 +331,6 @@ All routes are relative to the API base URL. See `/docs` in development for the 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/health` | Health check |
-| GET | `/system-alerts` | Unexpired notifications (public, shown before sign-in) |
 | GET | `/setup/status` | Whether admin account exists |
 | POST | `/setup` | First-run admin creation |
 
@@ -349,7 +348,7 @@ All routes are relative to the API base URL. See `/docs` in development for the 
 | POST | `/admin/system-alerts` | Create a notification; `send_email` emails the audience in the background |
 | DELETE | `/admin/system-alerts/{id}` | Permanently delete a notification |
 
-Notifications cannot be edited: browsers remember dismissed IDs (`localStorage`), so delete and create a new one instead. `components/SystemAlerts.jsx` checks on load, on each route change and every 5 minutes. `email_sent_at` is set when the email run finishes with at least one successful send (or no recipients); it does not confirm delivery, and a server restart during the run drops the unsent emails.
+Notifications cannot be edited: browsers remember dismissed IDs (`localStorage`), so delete and create a new one instead. `GET /system-alerts` is not public: it reads the CTC and site-investigator session cookies and returns only unexpired notifications for the signed-in audience (`BOTH` reaches either), and `[]` when nobody is signed in. Nothing is shown on sign-in or landing screens. `components/SystemAlerts.jsx` checks on load, on each route change (which covers signing in and out) and every 5 minutes, and never on admin screens. `email_sent_at` is set when the email run finishes with at least one successful send (or no recipients); it does not confirm delivery, and a server restart during the run drops the unsent emails.
 
 ### CTC (organizer)
 

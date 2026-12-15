@@ -50,7 +50,7 @@ app.include_router(admin.router)
 app.include_router(organizers.router)
 app.include_router(organizer.router)
 app.include_router(investigator.router)
-app.include_router(system_alerts.public_router)
+app.include_router(system_alerts.user_router)
 app.include_router(system_alerts.admin_router)
 
 
