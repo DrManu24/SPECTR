@@ -100,12 +100,16 @@ Site Investigator (investigator)
 │   │   │   ├── csv_limits.py        # Upload size limits
 │   │   │   ├── blinding_type.py     # Blinding enum and helpers
 │   │   │   ├── study_status.py      # Study lifecycle constants
+│   │   │   ├── system_alert_types.py  # Notification type/audience enums
+│   │   │   ├── system_alert_email.py  # Notification recipients + background email
 │   │   │   ├── validators.py        # Email normalization
-│   │   │   └── security_headers.py
+│   │   │   ├── security_headers.py
+│   │   │   └── spa.py               # Serves the React build; page vs API requests
 │   │   └── routers/
 │   │       ├── setup.py             # Health check + first-run admin setup
 │   │       ├── admin.py             # Admin login/logout/session
 │   │       ├── organizers.py        # Admin: invite/list/toggle CTCs
+│   │       ├── system_alerts.py     # Notifications: signed-in list + admin create/delete
 │   │       ├── organizer.py         # CTC auth, studies, randomization, investigators
 │   │       └── investigator.py      # Site investigator auth, kit assignment, unblinding
 │   ├── migrations/
@@ -219,6 +223,7 @@ Organizer (CTC) ──< Study ──< TreatmentArm
                       └──< RandomizationRecord ──> Site, Strata
 
 RevokedToken                       (JWT blacklist on logout)
+SystemAlert                        (standalone, admin notifications)
 ```
 
 ### Key tables
@@ -234,6 +239,7 @@ RevokedToken                       (JWT blacklist on logout)
 | `investigator` | Per-site accounts (email, generated username, status) |
 | `randomization_records` | Sequence rows with kit codes, assignments, blinding state |
 | `revoked_tokens` | Invalidated JWT IDs after logout |
+| `system_alerts` | Admin notifications: type, audience, expiry, email status |
 
 ### Site investigator model
 
@@ -338,6 +344,11 @@ All routes are relative to the API base URL. See `/docs` in development for the 
 | POST | `/admin/organizers/` | Invite CTC by email |
 | GET | `/admin/organizers/` | List CTCs |
 | PATCH | `/admin/organizers/{id}/status` | Enable/disable CTC |
+| GET | `/admin/system-alerts` | All notifications, including expired |
+| POST | `/admin/system-alerts` | Create a notification; `send_email` emails the audience in the background |
+| DELETE | `/admin/system-alerts/{id}` | Permanently delete a notification |
+
+Notifications cannot be edited: browsers remember dismissed IDs (`localStorage`), so delete and create a new one instead. `GET /system-alerts` is not public: it reads the CTC and site-investigator session cookies and returns only unexpired notifications for the signed-in audience (`BOTH` reaches either), and `[]` when nobody is signed in. Visitors who are not signed in see nothing; signed-in CTCs and site investigators see their alerts on every non-admin page, including the landing page. `components/SystemAlerts.jsx` checks on load, on each route change (which covers signing in and out) and every 5 minutes, and never on admin screens. `email_sent_at` is set when the email run finishes with at least one successful send (or no recipients); it does not confirm delivery, and a server restart during the run drops the unsent emails.
 
 ### CTC (organizer)
 
@@ -420,6 +431,7 @@ Key endpoints are rate-limited via slowapi (login, invites, CSV uploads, kit ass
 | `/` | `Home.jsx` | Public landing / first-run setup |
 | `/admin/login` | `AdminLogin.jsx` | Admin |
 | `/admin/home` | `AdminHome.jsx` | Admin — invite/manage CTCs |
+| `/admin/notifications` | `AdminNotifications.jsx` | Admin — create/delete notifications |
 | `/organizer/login` | `OrganizerLogin.jsx` | CTC |
 | `/organizer/home` | `OrganizerHome.jsx` | CTC — study list |
 | `/organizer/studies/new` | `CreateStudy.jsx` | CTC — create study |
@@ -502,6 +514,13 @@ docker run -p 8000:8000 \
 `docker-entrypoint.sh` runs `alembic upgrade head` (with retries) then starts Uvicorn. Set `FRONTEND_DIST` automatically in the image. For same-origin deploys, build with empty `VITE_API_URL`.
 
 Railway: see `railway.toml` — health check at `/health`.
+
+### Page URLs that are also API URLs
+
+In this single-container setup, some frontend routes share a path with a `GET` API route (for example `/admin/audit-logs`). `core/spa.py` tells them apart: when a browser opens or refreshes a page (`Sec-Fetch-Dest: document`, or `Accept: text/html` if that header is absent) it gets the React app; every other request reaches the API.
+
+- A new API `GET` route that people should open directly in a browser (a server-generated download link, say) must be a real static file or be added to `BROWSER_API_PATHS`, or they will get the app instead.
+- Keep `Cache-Control: no-store` on pages and `Vary: Accept` on responses. Without them, a browser can show cached JSON when someone presses Back.
 
 ---
 
