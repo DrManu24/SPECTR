@@ -185,7 +185,7 @@ function AdminNotifications() {
             <h2>Create notification</h2>
             <p>
               It appears as soon as you create it and stays until it expires or you delete it.
-              It cannot be edited, and anyone can read it without signing in.
+              It cannot be edited. Only signed-in users in the audience you choose can see it.
             </p>
           </div>
 

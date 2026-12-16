@@ -109,7 +109,7 @@ Site Investigator (investigator)
 │   │       ├── setup.py             # Health check + first-run admin setup
 │   │       ├── admin.py             # Admin login/logout/session
 │   │       ├── organizers.py        # Admin: invite/list/toggle CTCs
-│   │       ├── system_alerts.py     # Notifications: public list + admin create/delete
+│   │       ├── system_alerts.py     # Notifications: signed-in list + admin create/delete
 │   │       ├── organizer.py         # CTC auth, studies, randomization, investigators
 │   │       └── investigator.py      # Site investigator auth, kit assignment, unblinding
 │   ├── migrations/
@@ -348,7 +348,7 @@ All routes are relative to the API base URL. See `/docs` in development for the 
 | POST | `/admin/system-alerts` | Create a notification; `send_email` emails the audience in the background |
 | DELETE | `/admin/system-alerts/{id}` | Permanently delete a notification |
 
-Notifications cannot be edited: browsers remember dismissed IDs (`localStorage`), so delete and create a new one instead. `GET /system-alerts` is not public: it reads the CTC and site-investigator session cookies and returns only unexpired notifications for the signed-in audience (`BOTH` reaches either), and `[]` when nobody is signed in. Nothing is shown on sign-in or landing screens. `components/SystemAlerts.jsx` checks on load, on each route change (which covers signing in and out) and every 5 minutes, and never on admin screens. `email_sent_at` is set when the email run finishes with at least one successful send (or no recipients); it does not confirm delivery, and a server restart during the run drops the unsent emails.
+Notifications cannot be edited: browsers remember dismissed IDs (`localStorage`), so delete and create a new one instead. `GET /system-alerts` is not public: it reads the CTC and site-investigator session cookies and returns only unexpired notifications for the signed-in audience (`BOTH` reaches either), and `[]` when nobody is signed in. Visitors who are not signed in see nothing; signed-in CTCs and site investigators see their alerts on every non-admin page, including the landing page. `components/SystemAlerts.jsx` checks on load, on each route change (which covers signing in and out) and every 5 minutes, and never on admin screens. `email_sent_at` is set when the email run finishes with at least one successful send (or no recipients); it does not confirm delivery, and a server restart during the run drops the unsent emails.
 
 ### CTC (organizer)
 
