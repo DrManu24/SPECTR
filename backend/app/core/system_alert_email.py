@@ -8,7 +8,7 @@ from ..database import SessionLocal
 from ..models import Investigator, Organizer, Study, SystemAlert
 from .audit import audit
 from .email import send_email
-from .system_alert_types import ALERT_TYPE_LABELS, AlertTarget, AlertType
+from .system_alert_types import AlertTarget
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +49,8 @@ def send_system_alert_emails(alert_id: int) -> None:
         if alert is None or not alert.send_email or alert.email_sent_at is not None:
             return
         recipients = collect_alert_recipients(db, AlertTarget(alert.target))
-        subject = f"SPECTR {ALERT_TYPE_LABELS[AlertType(alert.alert_type)]}: {alert.title}"
-        body = f"Hello,\n\n{alert.message}\n\n— SPECTR\n"
+        # Sent exactly as the admin wrote them: no prefix, greeting or sign-off.
+        subject, body = alert.title, alert.message
 
     sent = 0
     failed = 0
